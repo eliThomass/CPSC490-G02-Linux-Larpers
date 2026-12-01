@@ -92,7 +92,7 @@ Then open <http://127.0.0.1:8000/health>. It should return `{"status":"ok"}`.
 
 With the database running, open <http://127.0.0.1:8000/health/db>. It should return `{"database":"ok"}`. The backend creates its tables on first connect.
 
-To try the API, open <http://127.0.0.1:8000/docs>. `POST /scanners` registers a scanner and returns its `scanner_id`. `POST /sessions` starts a scan session and returns its `session_id`; `POST /sessions/{session_id}/end` ends it. `POST /observations` stores one observation; its `scanner_id` and `session_id` must come from those two endpoints. `GET /observations` returns stored observations, optionally filtered by `start` and `end` (time zone required, e.g. `2026-11-09T12:00:00Z`) and `device_id`.
+To try the API, open <http://127.0.0.1:8000/docs>. `POST /scanners` registers a scanner and returns its `scanner_id`. `POST /sessions` starts a scan session and returns its `session_id`; `POST /sessions/{session_id}/end` ends it. `POST /observations` stores one observation; its `scanner_id` and `session_id` must come from those two endpoints. `GET /observations` returns stored observations, optionally filtered by `start` and `end` (time zone required, e.g. `2026-11-09T12:00:00Z`) and `device_id`. `GET /devices` lists each detected device with its `display_name` and the `captured_at`, `protocol`, `rssi_dbm`, and `signal_percent` of its most recent observation, newest first. A device with no observations yet has `last_observation: null` and is listed last; with no detected devices the response is `[]`.
 
 ### Check that data survives a restart
 
@@ -130,8 +130,12 @@ On Windows, steps 3 and 5 can be done from <http://127.0.0.1:8000/docs> instead.
 | `backend/test_main.py` | Root and health endpoints | 2 |
 | `backend/test_observations.py` | Observation API storage, validation, and filtering | 9 |
 | `backend/test_observation_model.py` | Complete and partial Wi-Fi/Bluetooth records, and missing required fields | 8 |
+| `backend/test_scanners_sessions.py` | Scanner registration and scan session start/end | 9 |
+| `backend/test_restart.py` | Saved observation survives a backend restart | 1 |
+| `backend/test_devices.py` | Device list with each device's most recent observation | 4 |
 
-All tests use in-memory SQLite where a database is needed. They do not require
+All tests use SQLite where a database is needed (in memory, or a temporary file
+for `test_restart.py`). They do not require
 `.env`, a running API server, or PostgreSQL, and they do not modify your saved
 PostgreSQL data.
 
@@ -154,7 +158,7 @@ PostgreSQL data.
    docker compose -f prototype/database/compose.yaml run --build --rm tests
    ```
 
-5. Check the result. A successful run ends with `19 passed`. A failing test
+5. Check the result. A successful run ends with `33 passed`. A failing test
    produces a failure summary and a nonzero exit code.
 
 The first run downloads Python 3.12 and installs dependencies, so it takes
@@ -219,8 +223,8 @@ create it as described above before starting PostgreSQL.
 
 #### CI
 
-The existing **Prototype build & tests** job automatically discovers all three
-test files and runs them with pytest on Python 3.12. CI installs Python
+The existing **Prototype build & tests** job automatically discovers every
+`test_*.py` file and runs them with pytest on Python 3.12. CI installs Python
 dependencies directly; Docker is an additional way to run the suite locally.
 
 ### Add a dependency

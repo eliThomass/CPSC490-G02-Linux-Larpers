@@ -8,7 +8,13 @@ from sqlalchemy.orm import Session
 
 from db import get_engine, get_session
 from models import DetectedDevice, Observation, ScanSession, Scanner
-from schemas import ObservationCreate, ObservationRead, ScanSessionCreate, ScannerCreate
+from schemas import (
+    DeviceRead,
+    ObservationCreate,
+    ObservationRead,
+    ScanSessionCreate,
+    ScannerCreate,
+)
 
 app = FastAPI()
 
@@ -57,6 +63,33 @@ def list_observations(
     if device_id:
         query = query.where(Observation.device_id == device_id)
     return session.scalars(query).all()
+
+
+@app.get("/devices", response_model=list[DeviceRead])
+def list_devices(session: Session = Depends(get_session)):
+    """Each detected device with its most recent observation, newest first.
+
+    Devices with no observations yet have last_observation null and come last.
+    """
+    devices = []
+    for device in session.scalars(select(DetectedDevice)).all():
+        latest = session.scalars(
+            select(Observation)
+            .where(Observation.device_id == device.device_id)
+            .order_by(Observation.captured_at.desc())
+            .limit(1)
+        ).first()
+        devices.append(
+            DeviceRead(
+                device_id=device.device_id,
+                display_name=device.display_name,
+                last_observation=latest,
+            )
+        )
+    seen = [d for d in devices if d.last_observation is not None]
+    unseen = [d for d in devices if d.last_observation is None]
+    seen.sort(key=lambda d: d.last_observation.captured_at, reverse=True)
+    return seen + unseen
 
 
 @app.post("/scanners", status_code=201)
