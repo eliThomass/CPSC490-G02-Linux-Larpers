@@ -85,6 +85,34 @@ class ObservationRead(BaseModel):
     )
 
 
+class LastObservation(BaseModel):
+    """The fields of a device's most recent observation that the dashboard shows."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    captured_at: datetime = Field(description="Time the scanner captured the signal.")
+    protocol: str = Field(description="Captured wireless protocol.")
+    rssi_dbm: int | None = Field(
+        description="Received signal strength in dBm, if available. Not percentage"
+    )
+    signal_percent: int | None = Field(
+        description="Signal percentage (0-100), if supplied by the source. Not converted from RSSI"
+    )
+
+
+class DeviceRead(BaseModel):
+    """One detected device and its most recent observation.
+
+    last_observation is null when the device has no observations yet.
+    """
+
+    device_id: UUID = Field(description="Tracked device ID.")
+    display_name: str | None = Field(description="Human-readable name, if assigned.")
+    last_observation: LastObservation | None = Field(
+        description="Most recent observation by captured_at, or null if none yet."
+    )
+
+
 class ScannerCreate(BaseModel):
     name: str = Field(min_length=1)
     hardware_model: str = Field(min_length=1)
