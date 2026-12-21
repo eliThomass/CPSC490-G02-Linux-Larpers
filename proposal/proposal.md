@@ -182,6 +182,190 @@ Each of the three goals has its own specification document. Each document has re
 
 The system design document brings the four diagrams made for this proposal together and covers all six parts of the design. This includes the system context, the system components and the responsibilities of each component, the data model from the ER diagram, how one observation travels from capture to the dashboard, the key decisions and the alternatives we rejected, and also what is not designed yet. It also records what currently exists in the prototype. Four of the six database tables are built, the backend can store and return observations, start and stop scan sessions, register capture nodes, and list all detected devices along with their last-seen time. The ESP32 firmware is a skeleton; however, the frontend dashboard shows a table of detected devices, along with their signal strength and last-seen time. The diagram documents above go into more depth on their respective parts of the design. [[task:#119]](https://github.com/eliThomass/CPSC490-G02-Linux-Larpers/issues/119) [[task:#77]](https://github.com/eliThomass/CPSC490-G02-Linux-Larpers/issues/77) [[task:#82]](https://github.com/eliThomass/CPSC490-G02-Linux-Larpers/issues/82) [[task:#84]](https://github.com/eliThomass/CPSC490-G02-Linux-Larpers/issues/84) [[task:#97]](https://github.com/eliThomass/CPSC490-G02-Linux-Larpers/issues/97) [[task:#138]](https://github.com/eliThomass/CPSC490-G02-Linux-Larpers/issues/138) [[task:#139]](https://github.com/eliThomass/CPSC490-G02-Linux-Larpers/issues/139) [[task:#140]](https://github.com/eliThomass/CPSC490-G02-Linux-Larpers/issues/140)
 
+#### Goal 1 specification: signal capture and storage
+
+The requirements below are the acceptance criteria of Goal 1's objectives, quoted word for word as written on the issues. Requirement IDs have their specific goal (G1, G2, G3) attached so that they can be told apart across the three specifications.
+
+| ID | Requirement | Objective | Status |
+|---|---|---|---|
+| G1-FR-1 | A scan returns nearby access points with SSID, BSSID, signal percentage, channel when available, and scan timestamp. | 1.1 | not started |
+| G1-FR-2 | Results are accessible through a local API as JSON. | 1.1 | not started |
+| G1-FR-3 | Repeating a scan updates the results and timestamp. | 1.1 | not started |
+| G1-FR-4 | Scan failures produce understandable responses. | 1.1 | not started |
+| G1-FR-5 | When a known test device emits discoverable Bluetooth advertisements, the collector records observations with timestamps, signal strength, and advertised identifiers when available. | 1.2 | not started |
+| G1-FR-6 | When fields are unavailable, the collector marks them as unavailable without crashing. | 1.2 | not started |
+| G1-FR-7 | The schema defines capture-source ID, protocol, timestamp, available identifiers, signal measurements and their units, and missing-field behavior. | 1.3 | met (`schemas.py`, `models.py`) |
+| G1-FR-8 | When Wi-Fi or Bluetooth observations are collected, their records conform to the documented schema. | 1.3 | waits on FR-1, FR-5 |
+| G1-FR-9 | Validation covers a complete record and a record with unavailable optional fields for each protocol. | 1.3 | met (#109) |
+| G1-FR-10 | Signal percentage and RSSI are distinguished rather than treated as interchangeable measurements. | 1.3 | met (`rssi_dbm`, `signal_percent`) |
+| G1-FR-11 | When an observation is collected, the backend shall persist it in the observation format from Objective 1.3. | 1.4 | met (#112) |
+| G1-FR-12 | When a client requests a time range, the backend shall return only observations inside that range. | 1.4 | met (#113) |
+| G1-FR-13 | When a client requests a device identifier, the backend shall return only that device's observations, or an empty result if none match. | 1.4 | met (#113) |
+| G1-FR-14 | After the backend restarts, a previously saved test capture is still retrievable. | 1.4 | met (#127) |
+| G1-FR-15 | When a test session is started, the collector shall scan at a configurable interval until it is stopped. | 1.5 | not started |
+| G1-FR-16 | Each scan's observations carry their own timestamp, later than the previous scan's. | 1.5 | not started |
+| G1-FR-17 | When a scan fails, the collector shall report the failure and continue with the next interval. | 1.5 | not started |
+
+| ID | Requirement | Why it matters here |
+|---|---|---|
+| G1-NFR-1 | Capture is passive: a node only receives signals that devices already broadcast and never transmits to an observed device. | The sponsors ruled out invasive methods (#70), and passive capture works without control of the local network (the system context document §3). |
+| G1-NFR-2 | An observed address is stored as evidence that a device was present, never as its permanent identity. | Devices randomize MAC and Bluetooth addresses [5], so an address can change between captures (Objective 1.2). |
+| G1-NFR-3 | Every signal measurement names its unit. RSSI is stored in dBm and signal percentage as 0–100, and neither is converted from the other. | Converting would invent precision the hardware did not report (Objective 1.3). |
+| G1-NFR-4 | A field the capture did not provide is stored as unavailable (`null`, or `{}` for metadata), never guessed. | Goal 2 must be able to tell "not broadcast" from "zero" (Objective 1.2, Objective 1.3). |
+| G1-NFR-5 | Capture times carry a time zone, and the backend records its own receipt time separately. | Nodes and the server may disagree on time; both times are needed to measure delay for Objective 3.2. |
+| G1-NFR-6 | No captures from the school's Flock cameras, and no analysis of private company data. | Sponsor instruction (#70): "DONT TEST OUT SCHOOL FLOCK CAMERAS". |
+| G1-NFR-7 | Upload from node to backend leaves room inside the dashboard's 2-second target. | Objective 3.2 requires display within 2 seconds of capture; how that budget is split is an open question below. |
+
+#### Goal 2 specification: device identification and signal analysis
+
+Goal 2 produces evidence along with behavior, so its specification separates what the backend must do (functional requirements) from what each experiment must produce (dataset and evaluation requirements). 
+
+| ID | Requirement | Objective |
+|---|---|---|
+| G2-FR-1 | When an observation matches a selected device, the backend shall return the device class and a confidence value. | 2.3 |
+| G2-FR-2 | When an observation matches no selected device, the backend shall return "unknown" instead of the closest class. | 2.3 |
+| G2-FR-3 | When signal measurements for a device are available, the backend shall return a proximity or location estimate; otherwise it shall mark the estimate unavailable. | 2.4 |
+
+| ID | Requirement | Objective | Deliverable |
+|---|---|---|---|
+| G2-DR-1 | The dataset has repeated captures for every device in the approved set. | 2.1 | `docs/specs/device-dataset.md` |
+| G2-DR-2 | Every capture is labeled with device model, capture date, and test conditions (distance, environment, device state). | 2.1 | same |
+| G2-DR-3 | Captures use the observation format from Objective 1.3. | 2.1 | same |
+| G2-DR-4 | The capture procedure is documented well enough that a teammate can add a capture the same way. | 2.1 | same |
+| G2-DR-5 | Identifiers from non-test (bystander) devices are removed or excluded before the dataset is committed. | 2.1 | same |
+| G2-DR-6 | Each candidate characteristic is listed with the devices it distinguishes. | 2.2 | `docs/design/device-fingerprints.md` |
+| G2-DR-7 | Each characteristic is marked consistent, variable, or unavailable across repeated captures, with the captures used as evidence. | 2.2 | same |
+| G2-DR-8 | Characteristics that change between captures (e.g. randomized MAC addresses) are documented as unreliable. | 2.2 | same |
+| G2-DR-9 | Accuracy is measured on captures not used to build the fingerprints and reported per device class. | 2.3 | `docs/design/device-fingerprints.md` |
+| G2-DR-10 | Misclassifications from the evaluation are listed with their likely cause. | 2.3 | same |
+| G2-DR-11 | Estimates are compared against measured test positions, and distance error is reported (average and worst case). | 2.4 | `docs/design/device-location.md` |
+| G2-DR-12 | The test setup (positions, capture hardware, environment) is documented so the test can be repeated. | 2.4 | same |
+| G2-DR-13 | For each tested device, captures are taken while recording and while idle under the same conditions. | 2.5 | `docs/design/recording-detection.md` |
+| G2-DR-14 | Differences between the two states are reported with the metric used (e.g. packet rate, frame size). | 2.5 | same |
+| G2-DR-15 | The report states whether recording-state detection is supported, with measured performance and limitations. | 2.5 | same |
+| G2-DR-16 | A negative result counts as done if it is backed by the captures. | 2.5 | same |
+
+| ID | Requirement | Why it matters here |
+|---|---|---|
+| G2-NFR-1 | When unsure, the system says "unknown" rather than guessing. | A wrong "this is a body camera" misleads a non-technical user more than "unknown" does (proposal §3, FR-2). |
+| G2-NFR-2 | Every identification and recording result carries a confidence value. | The dashboard must show uncertainty (Objective 3.3). |
+| G2-NFR-3 | Accuracy is reported only on captures that were not used to build the fingerprints. | Testing on training captures would overstate accuracy (DR-9). |
+| G2-NFR-4 | Every experiment is documented well enough for a teammate to repeat it. | G2-DR-4 and DR-12 require it, and results that cannot be repeated cannot be checked. |
+| G2-NFR-5 | Each stored analysis result records the algorithm version that produced it. | Results from different fingerprint versions must not be mixed. The ER diagram has `algorithm_version` on `AnalysisResult` for this. |
+| G2-NFR-6 | Bystander identifiers never reach the committed dataset. | Captures in shared spaces pick up people who did not agree to be recorded (DR-5). |
+| G2-NFR-7 | Test devices are captured in a secure room. | The sponsors want the room "secure" (#70), and the devices are provided by the advisors and RTX (proposal §4, #67). |
+
+#### Goal 3 specification: dashboard
+
+The dashboard's verification requirements describe how the dashboard is checked rather than what it does.
+
+| ID | Requirement | Objective |
+|---|---|---|
+| G3-FR-1 | For each detected device, the dashboard shows identification (when available), protocol, signal strength, and last-seen time. | 3.1 |
+| G3-FR-2 | When the backend returns no observations, the dashboard shall say so instead of showing an empty table. | 3.1 |
+| G3-FR-3 | When the backend receives a new observation, the dashboard shall show it without a manual page refresh. | 3.2 |
+| G3-FR-4 | When a new observation is captured, the dashboard shall display it within 2 seconds. | 3.2 |
+| G3-FR-5 | Each identified device shows the confidence value from Objective 2.3. | 3.3 |
+| G3-FR-6 | Each device shows the proximity/location estimate from Objective 2.4, or "unavailable". | 3.3 |
+| G3-FR-7 | Unknown devices, unavailable estimates, and stale observations each have a visible label; the staleness cutoff is documented. | 3.3 |
+| G3-FR-8 | The user can filter by protocol, device classification, and last-seen time, and combine filters. | 3.4 |
+| G3-FR-9 | Selecting a device shows its observation history. | 3.4 |
+| G3-FR-10 | When no device matches the filters, the dashboard shall say so. | 3.4 |
+
+| ID | Requirement | Objective |
+|---|---|---|
+| G3-VR-1 | For a known test dataset, every displayed value matches the backend's response. | 3.1 |
+| G3-VR-2 | The delay from capture to dashboard display is measured and recorded. | 3.2 |
+| G3-VR-3 | Participants outside the team attempt three tasks: identify a detected device, find when it was last observed, and explain what the display tells them. | 3.5 |
+| G3-VR-4 | Task results and observed problems are written up. | 3.5 |
+| G3-VR-5 | Each problem found is either fixed or filed as its own issue. | 3.5 |
+
+| ID | Requirement | Why it matters here |
+|---|---|---|
+| G3-NFR-1 | Each observation appears within 2 seconds of capture (FR-4). | The sponsors want real-time data that is "demoable (not like a 10 minute delay)" (#101). |
+| G3-NFR-2 | A user without a wireless background can read every screen. | The epic's success measure names this user (Goal 3), and the proposal is written for non-technical users (§1). |
+| G3-NFR-3 | Uncertainty is always visible: a confidence value, "unknown", "unavailable", or "stale" is shown rather than hidden. | A clean screen that hides uncertainty would overstate what the system knows (FR-5 to FR-7). |
+| G3-NFR-4 | The dashboard is built in Angular. | The sponsors are familiar with Angular and can support it (#70). |
+| G3-NFR-5 | The dashboard reads data only through the backend API, never from the database directly. | The architecture puts the backend between the dashboard and PostgreSQL (`architecture.md` §3). |
+
+#### Data model and observation format
+
+The data model has six PostgreSQL entities, shown in Figure 2: Scanner, ScanSession, DetectedDevice, and Observation are built in the prototype, and DeviceModel and AnalysisResult in the Goal 2 plan. Every capture becomes one Observation, the common format both protocols share:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `observation_id` | UUID | set by the backend | ID of the stored observation |
+| `scanner_id` | UUID | yes | The capture node that captured the signal |
+| `session_id` | UUID | yes | The collection or test session the capture belongs to |
+| `device_id` | UUID | no | The tracked device, if the capture is already matched to one |
+| `captured_at` | timestamp with time zone | yes | When the node captured the signal |
+| `received_at` | timestamp with time zone | set by the backend | When the backend stored the observation |
+| `protocol` | `wifi` or `bluetooth` | yes | The captured wireless protocol |
+| `observed_address` | text | no | The address seen in the capture; evidence of presence, not a permanent identity |
+| `address_type` | text | no | The kind of address, for example a BSSID |
+| `rssi_dbm` | integer | no | Received signal strength in dBm |
+| `signal_percent` | integer, 0–100 | no | Signal percentage, only if the source reports one; never converted from RSSI |
+| `metadata` | JSON object | no (empty object if none) | Any other capture fields |
+
+Below are the different rules that the model enforces.  
+
+- `scanner_id`, `session_id`, `captured_at`, and `protocol` are required;   everything else may be unavailable (G1-FR-7, G1-NFR-4).
+- `rssi_dbm` and `signal_percent` are separate columns, and neither is   computed from the other (G1-FR-10, G1-NFR-3).
+- `observed_address` is evidence, not identity; identity lives in   `DETECTED_DEVICE` (G1-NFR-2).
+- `algorithm_version` lets results from different fingerprint versions be   told apart (G2-NFR-5).
+
+#### Prototype API
+
+| Endpoint | Purpose | Status |
+|---|---|---|
+| `GET /health`, `GET /health/db` | Confirm the backend is running and can reach PostgreSQL | built |
+| `POST /scanners` | Register a capture node; returns its `scanner_id` | built |
+| `POST /sessions`, `POST /sessions/{session_id}/end` | Start and end a scan session | built |
+| `POST /observations` | Validate and store one observation; rejects unknown scanner, session, or device IDs with a 422 response | built |
+| `GET /observations?start=&end=&device_id=` | Return stored observations, filtered by time range and device, ordered by capture time | built |
+| `GET /devices` | Return each detected device with its most recent observation, newest first | built |
+
+#### Worked example with a capture to Observation to dashboard
+
+1. A nearby device broadcasts a Wi-Fi frame or a Bluetooth advertisement. The ESP32 node receives it passively, without transmitting to the device.
+2. The node turns the capture into one Observation. For a Wi-Fi access point seen during a test session, it would look like this:
+
+```json
+{
+  "scanner_id": "3f2b8c1e-0d4a-4f7e-9a51-2c6d8e9f1a20",
+  "session_id": "a71c5e02-6b3d-4c88-8f14-9d0e2b7c5a33",
+  "captured_at": "2027-02-03T18:42:07Z",
+  "protocol": "wifi",
+  "observed_address": "a4:5e:60:12:9b:7c",
+  "address_type": "bssid",
+  "rssi_dbm": -61,
+  "signal_percent": null,
+  "metadata": {"ssid": "ExampleNetwork", "channel": 6}
+}
+```
+
+3. The node uploads the observation to `POST /observations`.
+4. The backend checks that the scanner and session exist. If either is unknown, it answers 422 and stores nothing; otherwise it stores the observation, sets `received_at`, and answers 201 with the new `observation_id`.
+5. The dashboard requests `GET /devices` and shows one row per device with its protocol, signal strength, and last-seen time in UTC.
+
+#### Key design decisions
+
+| Decision | Options considered | Chosen | Why | Source |
+|---|---|---|---|---|
+| Capture hardware | laptop Wi-Fi adapter · Kismet as the capture layer · ESP32 nodes | ESP32 nodes | covers Wi-Fi and Bluetooth, stays in the room, and more nodes can be added; a laptop adapter covers only Wi-Fi and ties capture to one computer; Kismet is built for network admins | §3 |
+| Capture method | passive listening · access to the network's router | passive listening | works without control of the local network and avoids invasive methods | the system context document §3, #70 |
+| Node to server transport | USB serial to a computer · Wi-Fi upload | Wi-Fi upload | keeps the node untethered and lets several nodes report to one backend | §3, `data-flow.md` §5 |
+| Where normalization happens | on the server · on the node | on the node | the backend and dashboard only ever receive one format | §3 |
+| Device identity | observed address as identity · address as evidence | address as evidence | devices randomize their addresses | §3, ref. 5 |
+| Identification approach | MAC manufacturer lookup · general-purpose classifier (Lumos) · fingerprints of a small selected set from our own labeled data | selected set | randomization defeats MAC lookup; a general classifier only knows devices like its training data; a narrow set gives a claim we can measure | §3 |
+| Proximity | GPS last-seen location (Kismet) · user walks the room (Lumos, SnoopDog) · signal strength | signal strength | already in every observation and needs nothing from the user | §3 |
+| Recording detection | correlate the user's movement with traffic (SnoopDog) · compare recording and idle captures | compare captures, as an investigation | passive; a negative result backed by captures is acceptable | §3, Objective 2.5 |
+| Dashboard style | raw log or packet view (Kismet) · explained device list | explained device list | users are non-technical | §1, §3 |
+| Dashboard framework | Angular; other options not recorded | Angular | the sponsors know Angular and can support the team | #70 |
+| Hosting | AWS Lightsail (~$168 for 8 months) · free or self-hosted server | self-hosted | the sponsors asked for a free option | #101, #102 |
+| Training labels | separate labels entity · optional label fields on `ScanSession` | label fields on `ScanSession` | not recorded; see §6 | `data-flow.md` §5 |
+
+
 ### Planned activities — the work items
 
 The purpose of this section is to identify the remaining work required to complete this project. The work is divided into six major components. These components include the ESP32 capture node, the backend API, the database, device analysis, the dashboard, and the development environment. For each component, the current implementation status and planned activities are identified, along with the responsible team members and relevant dependencies. Development will follow the dependencies outlined in §6, progressing from data collection to storage, analysis, and dashboard integration. Dashboard development will also continue using saved test data while the hardware and analysis components are being developed.
