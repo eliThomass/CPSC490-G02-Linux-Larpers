@@ -206,27 +206,51 @@ Prototype v0 implements the storage and retrieval part of our project. This is i
 
 ## 6. Project Timeline
 
-This is the implementation plan for CPSC 491 next semester. The tasks are organized in the order they will be built, based on dependencies between the project objectives. The plan begins with data collection and storage, continues with device identification and location estimation, and then moves to dashboard development and usability evaluation. Dashboard development may begin earlier using saved test data while backend analysis continues.
+The following details the project timeline and plan for CPSC 491 in Spring 2027. The tasks are organized in the order in which they will be developed and built, and these are based on dependencies between project objectives. The plan below starts with data collection and storage, goes forward with device identification and location estimation, and finally moves to dashboard development, polish, and usability evaluation. Dashboard development may begin earlier using saved test data or partial actual data while the backend is developed.
 
-| Task (objective) | Milestone | Owner | Est. hours | Spring phase |
-|---|---|---|---:|---|
-| 1.1 Wi-Fi discovery and metadata | A runnable backend discovers nearby Wi-Fi access points and returns their metadata. | Hardware/Backend: Eli, Ryan, Jonathan | 12 | Phase 1: Data Collection |
-| 1.2 Bluetooth discovery | Bluetooth advertisements are captured with timestamps, signal strength, and identifiers when available, verified with known test devices. | Hardware/Backend: Eli, Ryan, Jonathan | 12 | Phase 1: Data Collection |
-| 1.3 Standard observation format | Wi-Fi and Bluetooth observations share one format with capture source, protocol, timestamp, device identifiers, and signal measurement. | Backend team | 8 | Phase 1: Data Collection |
-| 1.4 Store and retrieve observations | A saved test capture can be retrieved, filtered by time range and device identifier, after the backend restarts. | Backend team | 10 | Phase 1: Data Collection |
-| 1.5 Repeated collection | New observations receive updated timestamps, and scan failures are reported without stopping collection. | Backend team | 8 | Phase 1: Data Collection |
-| 2.1 Labeled device dataset | Signal metadata is collected from the approved devices, with the device model and test conditions recorded for each capture. | Hardware/Backend: Eli, Ryan, Jonathan | 12 | Phase 2: Device Analysis |
-| 2.2 Candidate fingerprints | Characteristics that distinguish the selected devices are documented, including which stay consistent across repeated captures. | Backend team | 12 | Phase 2: Device Analysis |
-| 2.3 Device identification | The selected devices are classified, and unrecognized devices are reported as unknown. | Backend team | 16 | Phase 2: Device Analysis |
-| 2.4 Approximate location | Proximity estimates are compared against known test positions and the distance error is reported. | Backend team | 16 | Phase 2: Device Analysis |
-| 2.5 Recording-activity investigation | Findings document whether Wi-Fi and Bluetooth signal metadata can indicate when a device is actively recording, including the limitations of this approach. | Backend team | 12 | Phase 2: Device Analysis |
-| 3.1 Display observations | Displayed values match backend results for a known test dataset. | Frontend: Jasmine, Chris | 12 | Phase 3: Dashboard |
-| 3.2 Real-time updates | Each observation is displayed within two seconds of capture. | Frontend: Jasmine, Chris | 10 | Phase 3: Dashboard |
-| 3.3 Confidence and proximity display | Unknown devices, unavailable estimates, and stale observations are clearly labeled. | Frontend: Jasmine, Chris | 8 | Phase 3: Dashboard |
-| 3.4 Filtering and details | Users can filter by protocol, device classification, and last-seen time, and inspect one device's observations. | Frontend: Jasmine, Chris | 8 | Phase 3: Dashboard |
-| 3.5 Usability evaluation | Test users can identify a detected device, tell when it was last seen, and interpret the information; problems found are addressed. | Frontend: Jasmine, Chris | 10 | Phase 4: Evaluation and Finalization |
+**How estimates were reached.** Each objective has a story point tag on its GitHub issue for an estimate on the work needed to complete it. We converted these points into hours at a rate of 5 hours per point, which gives about 170 hours for all 15 objectives, close to the 166 hours in our first estimate. We removed the work completed during development of the CPSC 490 prototype, which was Objectives 1.3, 1.4, and part of 3.1. This leaves the team with about 153 hours of remaining work, or about 31 hours per team member over the semester of CPSC 491. Going forward, the team will continue to compare actual hours against these estimates at each sprint review and adjust accordingly.
 
-The timeline assumes that the ESP32 hardware order is approved and arrives in time for implementation, the team has access to the selected test devices needed to build the labeled dataset, and the project sponsors remain available for periodic feedback. The team also assumes access to a secure room for hardware testing. Testing will not be conducted on school Flock cameras, and private company data will not be used, in accordance with sponsor instructions. The team must also determine which minimum functionality can be demonstrated to the sponsors by their requested mid-November prototype milestone while continuing development of the full system during CPSC 491.
+**Schedule.** CPSC 491 will use two-week sprints, as in CPSC 490. The sprint dates are highlighted below with estimates on what work will be done during each respective sprint.
+
+| Sprint | Dates (2027) | Phase |
+|---|---|---|
+| Sprint 1 | Jan 25 – Feb 7 | Phase 1: Data Collection |
+| Sprint 2 | Feb 8 – Feb 21 | Phase 1: Data Collection |
+| Sprint 3 | Feb 22 – Mar 7 | Phase 2: Device Analysis |
+| Sprint 4 | Mar 8 – Mar 21 | Phase 2: Device Analysis; Phase 3: Dashboard begins on saved data |
+| Sprint 5 | Mar 22 – Apr 11 (includes spring break) | Phase 2: Device Analysis; Phase 3: Dashboard |
+| Sprint 6 | Apr 12 – Apr 25 | Phase 3: Dashboard |
+| Sprint 7 | Apr 26 – May 9 | Phase 4: Evaluation and Finalization |
+
+| Task (objective) | Milestone | Owner | Story points | Est. hours | Sprint (due) |
+|---|---|---|---:|---:|---|
+| 1.1 Wi-Fi discovery and metadata | A runnable backend discovers nearby Wi-Fi access points and returns their metadata. | Hardware/Backend: Eli, Ryan, Jonathan | 4 | 20 | Sprint 1 (Feb 7) |
+| 1.2 Bluetooth discovery | Bluetooth advertisements are captured with timestamps, signal strength, and identifiers when available, verified with known test devices. | Hardware/Backend: Eli, Ryan, Jonathan | 2 | 10 | Sprint 2 (Feb 21) |
+| 1.3 Standard observation format | Wi-Fi and Bluetooth observations share one format with capture source, protocol, timestamp, device identifiers, and signal measurement. | Backend team | 1 | 0 (done in CPSC 490) | Complete |
+| 1.4 Store and retrieve observations | A saved test capture can be retrieved, filtered by time range and device identifier, after the backend restarts. | Backend team | 2 | 0 (done in CPSC 490) | Complete |
+| 1.5 Repeated collection | New observations receive updated timestamps, and scan failures are reported without stopping collection. | Backend team | 1 | 5 | Sprint 2 (Feb 21) |
+| 2.1 Labeled device dataset | Signal metadata is collected from the approved devices, with the device model and test conditions recorded for each capture. | Hardware/Backend: Eli, Ryan, Jonathan | 3 | 15 | Sprint 3 (Mar 7) |
+| 2.2 Candidate fingerprints | Characteristics that distinguish the selected devices are documented, including which stay consistent across repeated captures. | Backend team | 2 | 10 | Sprint 4 (Mar 21) |
+| 2.3 Device identification | The selected devices are classified, and unrecognized devices are reported as unknown. | Backend team | 5 | 25 | Sprint 5 (Apr 11) |
+| 2.4 Approximate location | Proximity estimates are compared against known test positions and the distance error is reported. | Backend team | 3 | 15 | Sprint 5 (Apr 11) |
+| 2.5 Recording-activity investigation | Findings document whether Wi-Fi and Bluetooth signal metadata can indicate when a device is actively recording, including the limitations of this approach. | Backend team | 4 | 20 | Sprint 6 (Apr 25) |
+| 3.1 Display observations | Displayed values match backend results for a known test dataset. | Frontend: Jasmine, Chris | 1 | 3 (partly done in CPSC 490) | Sprint 4 (Mar 21) |
+| 3.2 Real-time updates | Each observation is displayed within two seconds of capture. | Frontend: Jasmine, Chris | 2 | 10 | Sprint 5 (Apr 11) |
+| 3.3 Confidence and proximity display | Unknown devices, unavailable estimates, and stale observations are clearly labeled. | Frontend: Jasmine, Chris | 1 | 5 | Sprint 6 (Apr 25) |
+| 3.4 Filtering and details | Users can filter by protocol, device classification, and last-seen time, and inspect one device's observations. | Frontend: Jasmine, Chris | 1 | 5 | Sprint 6 (Apr 25) |
+| 3.5 Usability evaluation | Test users can identify a detected device, tell when it was last seen, and interpret the information; problems found are addressed. | Frontend: Jasmine, Chris | 2 | 10 | Sprint 7 (May 9) |
+| **Total** | | | **34** | **153** | |
+
+**Risks.** The timeline depends on the risks below. Each one has a way to keep the main plan moving if it occurs.
+
+| Risk | Current state | Affects | Mitigation |
+|---|---|---|---|
+| ESP32 hardware delay | The order list was sent to our advisors in October (#79), and the boards had not arrived by the end of CPSC 490. | 1.1, 1.2, 1.5, and all of Phase 2 | Firmware is already scaffolded and builds; backend and dashboard work continue on test observations sent through the API until the boards arrive. |
+| Access to test devices | The exact device models, number of units, and delivery date from the advisors and RTX are not yet confirmed. | 2.1–2.5 | Confirm the device list with the sponsors in Sprint 1; start the dataset with whichever devices arrive first. |
+| A secure room for testing | Securing a room that all members and advisors can access is still open (#67). | 2.1 capture sessions | Resolve before Sprint 3, when dataset collection begins. |
+| Wi-Fi client capture | An access point scan cannot see cameras that join a network as clients, and whether to capture client frames is undecided. | 2.3 and 2.5 | Decide in Sprint 1, before Objective 1.1 is finished. |
+| Real-time update method | Whether the dashboard polls the backend or receives pushed updates is undecided. | 3.2 (two-second target) | Decide before Sprint 5 and measure the delay as part of 3.2. |
+| No server chosen | Every component currently runs on a developer's laptop. | 3.2 and sponsor demonstrations | Choose the self-hosted server by Sprint 4. |
 
 ## 7. AI Usage
 
